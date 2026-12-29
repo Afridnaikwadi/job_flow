@@ -1,6 +1,8 @@
 """Runs the real extension in Playwright's Chromium against the pages in tests/pages."""
 import functools
 import http.server
+import json
+import shutil
 import threading
 from pathlib import Path
 
@@ -34,22 +36,48 @@ def base_url():
     server.shutdown()
 
 
+def copy_extension(folder, allowed_sites):
+    """Chrome gives JobFlow access to a page when its toolbar button is clicked. Tests that
+    open the popup in a tab can't click it, so their copy may access the test pages directly."""
+    shutil.copytree(ROOT, folder, ignore=shutil.ignore_patterns(".git", "tests", "dist", "store"))
+    manifest_path = folder / "manifest.json"
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    manifest["host_permissions"] = allowed_sites
+    manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+    return folder
+
+
 @pytest.fixture(scope="session")
-def context(tmp_path_factory):
+def launch(tmp_path_factory):
     with sync_playwright() as playwright:
-        context = playwright.chromium.launch_persistent_context(
-            str(tmp_path_factory.mktemp("browser")),
-            channel="chromium",
-            headless=True,
-            args=[f"--disable-extensions-except={ROOT}", f"--load-extension={ROOT}"],
-        )
-        context.set_default_timeout(5000)
-        yield context
-        context.close()
+
+        def launch(extension):
+            context = playwright.chromium.launch_persistent_context(
+                str(tmp_path_factory.mktemp("browser")),
+                channel="chromium",
+                headless=True,
+                args=[
+                    f"--disable-extensions-except={extension}",
+                    f"--load-extension={extension}",
+                    "--enable-unsafe-extension-debugging",  # lets a test click the toolbar button
+                ],
+            )
+            context.set_default_timeout(5000)
+            return context
+
+        yield launch
 
 
 @pytest.fixture(scope="session")
-def worker(context):
+def context(launch, tmp_path_factory):
+    # localhost is left out: it plays the part of another site embedded in the page.
+    extension = copy_extension(tmp_path_factory.mktemp("extension") / "jobflow", ["http://127.0.0.1/*"])
+    context = launch(extension)
+    yield context
+    context.close()
+
+
+def get_worker(context):
     workers = context.service_workers
     worker = workers[0] if workers else context.wait_for_event("serviceworker")
     # Let the install handler write its defaults before tests store anything.
@@ -63,6 +91,11 @@ def worker(context):
         }"""
     )
     return worker
+
+
+@pytest.fixture(scope="session")
+def worker(context):
+    return get_worker(context)
 
 
 class JobFlow:

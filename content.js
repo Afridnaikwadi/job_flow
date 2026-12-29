@@ -291,5 +291,14 @@
     return outcomes;
   }
 
-  globalThis.JobFlow = { detectFields, fillFields, getOptions };
+  // Other sites shown inside this page, e.g. a Greenhouse form on a company's career page.
+  function getEmbeddedSites() {
+    const origins = Array.from(document.querySelectorAll('iframe'))
+      .filter(frame => /^https?:/.test(frame.src) && frame.checkVisibility())
+      .filter(frame => frame.clientWidth >= 200 && frame.clientHeight >= 150) // room for a form
+      .map(frame => new URL(frame.src).origin);
+    return [...new Set(origins)].filter(origin => origin !== location.origin);
+  }
+
+  globalThis.JobFlow = { detectFields, fillFields, getOptions, getEmbeddedSites };
 })();

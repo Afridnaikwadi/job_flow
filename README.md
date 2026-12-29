@@ -38,8 +38,8 @@ A Chrome extension that auto-fills job application forms with your profile data.
    - Glassdoor
    - Company career pages
 
-### For Distribution (Future)
-Will be published on Chrome Web Store
+### For Distribution
+Run `python build.py` to make the ZIP in `dist/`, then follow `store/publishing-steps.md`.
 
 ## Project Structure
 
@@ -52,6 +52,9 @@ jobflow/
 ├── content.js            # Form detection & filling, added to a page when you click Detect
 ├── background.js         # Service worker
 ├── tests/                # Automated tests and sample forms
+├── icons/                # Toolbar and store icons
+├── store/                # Chrome Web Store text, images and privacy policy
+├── build.py              # Makes the ZIP for the Chrome Web Store
 └── README.md             # This file
 ```
 
@@ -191,6 +194,8 @@ const response = await fetch("https://api.anthropic.com/v1/messages", {
 - ✅ **No Server Sync**: JobFlow never sends your data anywhere. Forms you fill can read what is in them
 - ✅ **No Tracking**: No analytics or tracking code
 - ✅ **Open Source**: Code is transparent and reviewable
+
+- ✅ **Access Only When You Click**: JobFlow can only read a page after you click its toolbar button there. If a form is embedded from another site, it asks you to allow that site
 
 When adding API features in Phase 2:
 - Will ask for explicit permission

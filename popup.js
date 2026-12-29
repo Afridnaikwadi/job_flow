@@ -301,6 +301,7 @@ async function updateMatches() {
 async function detectFields() {
   currentFields = [];
   document.getElementById('form-fields').style.display = 'none';
+  document.getElementById('embedded-sites').replaceChildren();
   
   let frames;
   try {
@@ -319,6 +320,7 @@ async function detectFields() {
     (result || []).map(field => ({ ...field, frameId }))
   );
   await updateMatches();
+  await offerEmbeddedSites();
   
   if (currentFields.length === 0) {
     showStatus('fill-status', 'No form fields found on this page', 'error');
@@ -326,6 +328,31 @@ async function detectFields() {
   }
   const matched = currentFields.filter(field => field.match).length;
   showStatus('fill-status', `Found ${currentFields.length} fields, ${matched} match your data`, 'success');
+}
+
+// Opening the popup only gives access to the page itself. A form embedded from another
+// site needs the user's permission for that site.
+async function offerEmbeddedSites() {
+  const [{ result: origins }] = await chrome.scripting.executeScript({
+    target: { tabId: currentTabId },
+    func: () => JobFlow.getEmbeddedSites()
+  });
+  
+  for (const origin of origins || []) {
+    const permission = { origins: [`${new URL(origin).protocol}//${new URL(origin).hostname}/*`] };
+    if (await chrome.permissions.contains(permission)) continue;
+    
+    const host = new URL(origin).hostname;
+    const allowButton = createElement('button', 'btn-small btn-secondary', 'Allow');
+    allowButton.addEventListener('click', async () => {
+      // Chrome may close the popup while it asks. The permission is still saved.
+      if (await chrome.permissions.request(permission)) detectFields();
+    });
+    const notice = createElement('div', 'embedded-site',
+      `Part of this page comes from ${host}. If the form is there, allow JobFlow to read it.`);
+    notice.append(allowButton);
+    document.getElementById('embedded-sites').append(notice);
+  }
 }
 
 function displayFields() {

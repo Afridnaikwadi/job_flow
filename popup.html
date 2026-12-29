@@ -186,6 +186,22 @@
       color: #666;
     }
     
+    .embedded-site {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+      background: white;
+      font-size: 12px;
+    }
+    
+    .embedded-site button {
+      flex: none;
+    }
+    
     .fields-list {
       max-height: 250px;
       overflow-y: auto;
@@ -329,6 +345,7 @@
         <label for="template-select">Fill using</label>
         <select id="template-select"></select>
       </div>
+      <div id="embedded-sites"></div>
       <div id="form-fields" class="fields-list" style="display: none;"></div>
       <div class="button-group">
         <button class="btn-primary" id="detect-btn">Detect Fields</button>

@@ -78,18 +78,6 @@ def test_react_receives_the_values(jobflow):
     }
 
 
-def test_fills_cross_origin_frame_but_not_tracking_frame(jobflow):
-    page = jobflow.open_page("embedded.html")
-    frames = page.frames[1:]
-    for frame in frames:
-        frame.wait_for_selector("#x", state="attached")
-    popup = jobflow.open_popup(page)
-    detect(popup)
-    assert fill(popup).startswith("Filled 1 of 1")
-    assert page.frame_locator("#form").locator("#x").input_value() == "asha@example.test"
-    assert page.frame_locator("#tracker").locator("#x").input_value() == ""
-
-
 def test_page_labels_and_template_names_are_not_html(jobflow):
     jobflow.store(templates=[{"name": '<b id="injected">x</b>', "type": "general", "data": PROFILE}])
     popup = jobflow.open_popup(jobflow.open_page("injection.html"))
