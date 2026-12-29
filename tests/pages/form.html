@@ -1,0 +1,30 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Sample application</title></head><body>
+<h1>Sample application</h1>
+<form>
+<label for="first">First Name *</label><input id="first" name="job_application[first_name]" type="text"><br>
+<label for="last">Last Name *</label><input id="last" name="job_application[last_name]" type="text"><br>
+<label>Full name <input name="who" type="text"></label><br>
+<label for="email">Email address</label><input id="email" type="email" placeholder="you@company.com"><br>
+<label>Phone number <input name="phone" type="tel"></label><br>
+<label for="notype">Current location</label><input id="notype"><br>
+<label for="li">LinkedIn Profile</label><input id="li" type="url"><br>
+<span id="ghl">GitHub URL</span><input name="gh" type="url" aria-labelledby="ghl"><br>
+<label for="yrs">Total years of experience</label><input id="yrs" type="number"><br>
+<label for="country">Country</label><select id="country"><option value="">Select...</option><option value="US">United States</option><option value="IN">India</option></select><br>
+<label for="city">City</label><select id="city"><option value="">Select...</option><option>Paris</option><option>Tokyo</option></select><br>
+
+<h2>Must stay untouched</h2>
+<label for="company">Company name</label><input id="company" type="text"><br>
+<label for="user">Username</label><input id="user" type="text"><br>
+<label for="about">Tell us about yourself</label><textarea id="about"></textarea><br>
+<label for="descexp">Describe your experience</label><textarea id="descexp"></textarea><br>
+<label for="pyexp">How many years of Python experience do you have?</label><input id="pyexp" name="years_experience" type="text"><br>
+<label for="addr">Street address</label><input id="addr" type="text"><br>
+<label for="combo">Location</label><input id="combo" type="text" role="combobox"><br>
+<fieldset><legend>References</legend><label for="refmail">Email</label><input id="refmail" type="email"></fieldset>
+<label for="ro">Email</label><input id="ro" type="email" readonly>
+<div style="opacity:0"><label for="trap">Phone</label><input id="trap" type="tel"></div>
+<div style="display:none"><input id="hiddenmail" type="email"></div>
+<label for="kept">Email (contact)</label><input id="kept" type="email" value="already@there.test"><br>
+<label for="keptsel">Country of residence</label><select id="keptsel"><option value="">Select...</option><option>India</option><option selected>Canada</option></select>
+</form></body></html>

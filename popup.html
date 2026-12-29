@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    
+    body {
+      width: 450px;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #f8f9fa;
+      color: #333;
+    }
+    
+    .header {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      padding: 16px;
+      text-align: center;
+    }
+    
+    .header h1 {
+      font-size: 18px;
+      margin-bottom: 4px;
+    }
+    
+    .header p {
+      font-size: 12px;
+      opacity: 0.9;
+    }
+    
+    .container {
+      padding: 16px;
+    }
+    
+    .tab-buttons {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 16px;
+      border-bottom: 2px solid #e0e0e0;
+    }
+    
+    .tab-btn {
+      flex: 1;
+      padding: 10px;
+      border: none;
+      background: none;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 500;
+      color: #666;
+      border-bottom: 3px solid transparent;
+      transition: all 0.2s;
+    }
+    
+    .tab-btn.active {
+      color: #667eea;
+      border-bottom-color: #667eea;
+    }
+    
+    .tab-content {
+      display: none;
+    }
+    
+    .tab-content.active {
+      display: block;
+    }
+    
+    .form-group {
+      margin-bottom: 16px;
+    }
+    
+    label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 6px;
+      color: #333;
+    }
+    
+    input[type="text"],
+    input[type="email"],
+    input[type="tel"],
+    select,
+    textarea {
+      width: 100%;
+      padding: 8px 12px;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+      font-size: 13px;
+      font-family: inherit;
+    }
+    
+    input[type="text"]:focus,
+    input[type="email"]:focus,
+    input[type="tel"]:focus,
+    select:focus,
+    textarea:focus {
+      outline: none;
+      border-color: #667eea;
+      box-shadow: 0 0 0 2px rgba(102, 126, 234, 0.1);
+    }
+    
+    .button-group {
+      display: flex;
+      gap: 8px;
+      margin-top: 16px;
+    }
+    
+    button {
+      flex: 1;
+      padding: 10px;
+      border: none;
+      border-radius: 4px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    
+    button:disabled {
+      opacity: 0.6;
+      cursor: default;
+    }
+    
+    .btn-primary {
+      background: #667eea;
+      color: white;
+    }
+    
+    .btn-primary:hover {
+      background: #5568d3;
+    }
+    
+    .btn-secondary {
+      background: #e0e0e0;
+      color: #333;
+    }
+    
+    .btn-secondary:hover {
+      background: #d0d0d0;
+    }
+    
+    .btn-small {
+      padding: 6px 12px;
+      font-size: 12px;
+    }
+    
+    .templates-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    
+    .template-item {
+      padding: 12px;
+      background: white;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    
+    .template-item:hover {
+      border-color: #667eea;
+      box-shadow: 0 2px 8px rgba(102, 126, 234, 0.1);
+    }
+    
+    .template-item.active {
+      border-color: #667eea;
+      background: #f0f4ff;
+    }
+    
+    .template-name {
+      font-weight: 600;
+      font-size: 13px;
+      margin-bottom: 4px;
+    }
+    
+    .template-fields {
+      font-size: 12px;
+      color: #666;
+    }
+    
+    .fields-list {
+      max-height: 250px;
+      overflow-y: auto;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+      background: white;
+      padding: 8px;
+    }
+    
+    .field-item {
+      padding: 8px;
+      border-bottom: 1px solid #f0f0f0;
+      font-size: 13px;
+    }
+    
+    .field-item:last-child {
+      border-bottom: none;
+    }
+    
+    .field-label {
+      font-weight: 500;
+      color: #333;
+      margin-bottom: 2px;
+    }
+    
+    .field-type {
+      font-size: 11px;
+      color: #999;
+    }
+    
+    .template-buttons {
+      display: flex;
+      justify-content: flex-end;
+      gap: 6px;
+      margin-top: 6px;
+    }
+    
+    .template-buttons button {
+      flex: none;
+    }
+    
+    .templates-list {
+      margin-top: 16px;
+    }
+    
+    h2 {
+      font-size: 14px;
+      margin-bottom: 4px;
+    }
+    
+    .hint {
+      font-size: 12px;
+      color: #666;
+      margin-bottom: 10px;
+    }
+    
+    [hidden] {
+      display: none !important;
+    }
+    
+    .field-add {
+      float: right;
+    }
+    
+    .answer-form {
+      display: grid;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    
+    .custom-field {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+    
+    .custom-answer {
+      grid-column: 1 / -1;
+      resize: vertical;
+    }
+    
+    .custom-warning {
+      grid-column: 1 / -1;
+      font-size: 12px;
+      color: #c62828;
+    }
+    
+    .add-field {
+      width: 100%;
+    }
+    
+    .note {
+      text-align: center;
+      color: #999;
+      padding: 20px;
+    }
+    
+    .status {
+      padding: 12px;
+      border-radius: 4px;
+      font-size: 13px;
+      margin-bottom: 12px;
+      display: none;
+    }
+    
+    .status.show {
+      display: block;
+    }
+    
+    .status.success {
+      background: #e8f5e9;
+      color: #2e7d32;
+      border: 1px solid #c8e6c9;
+    }
+    
+    .status.error {
+      background: #ffebee;
+      color: #c62828;
+      border: 1px solid #ffcdd2;
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h1>🚀 JobFlow</h1>
+    <p>Fill job applications and other forms</p>
+  </div>
+  
+  <div class="container">
+    <div class="tab-buttons">
+      <button class="tab-btn active" data-tab="fill">Fill Form</button>
+      <button class="tab-btn" data-tab="templates">Templates</button>
+      <button class="tab-btn" data-tab="profile">My Data</button>
+    </div>
+    
+    <!-- Fill Form Tab -->
+    <div id="fill" class="tab-content active">
+      <div class="status" id="fill-status"></div>
+      <div class="form-group">
+        <label for="template-select">Fill using</label>
+        <select id="template-select"></select>
+      </div>
+      <div id="form-fields" class="fields-list" style="display: none;"></div>
+      <div class="button-group">
+        <button class="btn-primary" id="detect-btn">Detect Fields</button>
+        <button class="btn-primary" id="fill-btn">Fill Form</button>
+      </div>
+    </div>
+    
+    <!-- Templates Tab -->
+    <div id="templates" class="tab-content">
+      <div class="status" id="templates-status"></div>
+      <div class="form-group">
+        <label for="template-name">New Template Name</label>
+        <input type="text" id="template-name" placeholder="e.g., Backend jobs">
+      </div>
+      <div class="form-group">
+        <label for="template-type">For</label>
+        <select id="template-type">
+          <option value="job">Job applications</option>
+          <option value="college">College forms</option>
+          <option value="personal">Personal details</option>
+          <option value="other">Other forms</option>
+        </select>
+      </div>
+      <div class="button-group">
+        <button class="btn-primary" id="create-template-btn">Create Template</button>
+      </div>
+      <div id="templates-list" class="templates-list"></div>
+    </div>
+    
+    <!-- Profile Tab -->
+    <div id="profile" class="tab-content">
+      <div class="status" id="profile-status"></div>
+      <div class="form-group">
+        <label for="edit-target">Editing</label>
+        <select id="edit-target"></select>
+      </div>
+      <div id="editor">
+        <div class="form-group">
+          <label for="fullName">Full Name</label>
+          <input type="text" id="fullName" placeholder="Your full name">
+        </div>
+        <div class="form-group">
+          <label for="email">Email</label>
+          <input type="email" id="email" placeholder="your.email@example.com">
+        </div>
+        <div class="form-group">
+          <label for="phone">Phone</label>
+          <input type="tel" id="phone" placeholder="+91 XXXXX XXXXX">
+        </div>
+        <div class="form-group">
+          <label for="location">Location</label>
+          <input type="text" id="location" placeholder="City, Country">
+        </div>
+        <div class="form-group">
+          <label for="linkedin">LinkedIn</label>
+          <input type="text" id="linkedin" placeholder="linkedin.com/in/yourprofile">
+        </div>
+        <div class="form-group">
+          <label for="github">GitHub</label>
+          <input type="text" id="github" placeholder="github.com/yourprofile">
+        </div>
+        <div class="form-group">
+          <label for="yearsExperience">Years of Experience</label>
+          <input type="text" id="yearsExperience" placeholder="e.g., 3">
+        </div>
+        <h2>Your own fields</h2>
+        <p class="hint">Filled when a form asks for this name. You can give several names, separated by commas.</p>
+        <div id="custom-fields"></div>
+        <button class="btn-secondary add-field" id="add-field-btn">+ Add field</button>
+      </div>
+      <div class="button-group">
+        <button class="btn-primary" id="save-profile-btn">Save</button>
+      </div>
+    </div>
+  </div>
+  
+  <script src="matcher.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

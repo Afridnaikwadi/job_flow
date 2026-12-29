@@ -1,0 +1,43 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Custom dropdowns</title></head><body>
+<!-- Another list on the page, like the country codes of a phone field. Must never be used. -->
+<ul id="decoy"><li role="option">India</li><li role="option">Yes</li></ul>
+<div id="root"></div><pre id="state"></pre>
+<script type="module">
+import React from 'https://esm.sh/react@18.3.1';
+import { createRoot } from 'https://esm.sh/react-dom@18.3.1/client';
+import Select from 'https://esm.sh/react-select@5.8.0?deps=react@18.3.1,react-dom@18.3.1';
+import AsyncSelect from 'https://esm.sh/react-select@5.8.0/async?deps=react@18.3.1,react-dom@18.3.1';
+
+const h = React.createElement;
+const toOptions = labels => labels.map(label => ({ label, value: 'id-' + label }));
+const CITIES = ['Pune, Maharashtra, India', 'Pune, Texas, United States', 'Punewadi, Maharashtra, India'];
+const state = {};
+const save = id => choice => {
+  state[id] = choice && choice.value;
+  document.getElementById('state').textContent = JSON.stringify(state);
+};
+const findCities = text => new Promise(done =>
+  setTimeout(() => done(toOptions(CITIES.filter(c => c.toLowerCase().startsWith(text.toLowerCase())))), 400));
+
+// Like Greenhouse, which opens its menus on mouse-up and key-up.
+function Greenhouse(props) {
+  const [open, setOpen] = React.useState(false);
+  return h('div', {
+    onMouseUp: () => setOpen(!open),
+    onKeyUp: e => (['Escape', 'Tab'].includes(e.code) ? setOpen(false) : e.code !== 'Enter' && setOpen(true))
+  }, h(Select, { ...props, menuIsOpen: open, onMenuClose: () => setOpen(false), onMenuOpen: () => {} }));
+}
+
+const row = (id, label, Component, props) => h('div', { key: id },
+  h('label', { htmlFor: id }, label),
+  h(Component, { inputId: id, classNamePrefix: 'select', onChange: save(id), ...props }));
+
+createRoot(document.getElementById('root')).render([
+  row('country', 'Country*', Greenhouse, { options: toOptions(['Indonesia +62', 'India +91', 'British Indian Ocean Territory +246']) }),
+  row('city', 'Location (City)*', AsyncSelect, { loadOptions: findCities }),
+  row('gender', 'Gender', Select, { options: toOptions(['Male', 'Female', 'Decline to self-identify']) }),
+  row('kept', 'Country of residence', Select, { options: toOptions(['India', 'Canada']), defaultValue: { label: 'Canada', value: 'id-Canada' } }),
+  row('visa', 'Will you require visa sponsorship?', Greenhouse, { options: toOptions(['Yes', 'No']) }),
+  row('notice', 'Notice period', Select, { options: toOptions(['Immediate', '15 days', 'More than 30 days']) })
+]);
+</script></body></html>

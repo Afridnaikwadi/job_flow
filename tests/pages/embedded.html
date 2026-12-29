@@ -1,0 +1,9 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Careers page with embedded form</title></head><body>
+<iframe id="form" width="600" height="700"></iframe>
+<iframe id="tracker" width="1" height="1"></iframe>
+<script>
+// Same server under another hostname, so these frames are cross-origin.
+const other = `http://localhost:${location.port}/injection.html`;
+document.getElementById('form').src = other;
+document.getElementById('tracker').src = other;
+</script></body></html>
