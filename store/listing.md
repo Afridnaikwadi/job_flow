@@ -26,17 +26,17 @@ Copy each part into the matching box in the Developer Dashboard.
 > • Your own fields, such as notice period, expected salary or current company
 > • Click + Add to save a new question straight from a form
 > • Templates with different answers for jobs, college and other forms
-> • Works with standard dropdowns and many custom ones
+> • Works with dropdowns, checkboxes, radio buttons and Yes/No buttons
 > • Shows what was filled, and why anything was left alone
 >
 > CAREFUL WITH YOUR ANSWERS
-> JobFlow leaves a field empty when the question is unclear. It never replaces an answer already in the form, and it never submits a form for you.
+> JobFlow leaves a field empty when the question is unclear. It never replaces an answer already in the form, and it never submits a form for you. Consent, privacy and legal questions are left for you to decide.
 >
 > PRIVATE
 > No account, no server and no tracking. JobFlow reads a page only when you open it there and click Detect Fields.
 >
 > GOOD TO KNOW
-> JobFlow does not fill checkboxes, Yes/No buttons, file uploads or chat-style questions. Some websites use fields it cannot fill. Saved details are not encrypted, so do not store passwords, card details or ID numbers.
+> JobFlow does not fill file uploads or chat-style questions. Some websites use fields it cannot fill. Saved details are not encrypted, so do not store passwords, card details or ID numbers.
 
 **Images:**
 - Store icon: `icons/icon128.png`

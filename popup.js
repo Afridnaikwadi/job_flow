@@ -34,6 +34,7 @@ const OUTCOME_LABELS = {
   'already-answered': 'Left alone: already has an answer',
   'needs-manual-choice': 'Please choose this one yourself',
   'no-matching-option': 'No matching option in the list',
+  'left-unticked': 'Left unticked, as you answered No',
   'rejected': 'The page did not accept this. Enter it yourself',
   'too-long': 'Your answer is too long for this box',
   'missing': 'The page changed. Detect fields again',
@@ -365,7 +366,8 @@ function displayFields() {
   }
   
   fieldsList.replaceChildren(...currentFields.map(field => {
-    const match = field.match ? `matches ${field.match.name}` : 'no match';
+    let match = field.match ? `matches ${field.match.name}` : 'no match';
+    if (JobFlowMatcher.isConsent(field)) match = 'your decision, never filled';
     let detail = field.outcome ? OUTCOME_LABELS[field.outcome] : `${field.type} • ${match}`;
     if (field.outcome === 'filled' && field.match.place && field.type === 'text') {
       detail += '. Pick a suggestion if the page shows a list';
@@ -397,7 +399,7 @@ function fieldNameFor(field) {
 }
 
 function canAddAnswer(field) {
-  if (field.match?.value || field.isRepeat) return false;
+  if (field.match?.value || field.isRepeat || JobFlowMatcher.isConsent(field)) return false;
   // Don't offer it where a saved answer still wouldn't be used, e.g. in a References section.
   const match = JobFlowMatcher.resolve(field, { customFields: [{ label: fieldNameFor(field), answer: 'yes' }] });
   return Boolean(match?.isCustom);
@@ -424,12 +426,22 @@ async function getAnsweredCustomFields() {
 
 // Shown inside a detected field's row, to save an answer without leaving the list.
 function createAnswerForm(field) {
+  // A question that allows several answers gets a list of boxes instead of a dropdown.
+  const allowsSeveral = field.type === 'checkboxes';
+  const optionList = createElement('div', 'answer-options');
+  optionList.hidden = true;
   const optionSelect = createElement('select', 'answer-option');
   optionSelect.setAttribute('aria-label', 'Your answer');
   optionSelect.hidden = true;
   getFieldOptions(field).then(options => {
     if (options.length === 0) return;
     // Offer the form's own choices, because only an exact match can be filled.
+    if (allowsSeveral) {
+      const chosen = field.answer.split('\n');
+      optionList.append(...options.map(text => createOptionBox(text, chosen.includes(text))));
+      updateForm();
+      return;
+    }
     optionSelect.append(new Option('Choose your answer', ''), ...options.map(text => new Option(text)));
     if (options.includes(field.answer)) optionSelect.value = field.answer;
     updateForm();
@@ -454,22 +466,38 @@ function createAnswerForm(field) {
   const warning = createElement('div', 'custom-warning', SENSITIVE_WARNING);
   const updateForm = () => {
     const isReusing = reuseSelect.value !== '';
-    const hasOptions = optionSelect.options.length > 0;
-    optionSelect.hidden = isReusing || !hasOptions;
-    answerInput.hidden = isReusing || hasOptions;
+    const hasList = optionList.childElementCount > 0;
+    const hasSelect = optionSelect.options.length > 0;
+    optionList.hidden = isReusing || !hasList;
+    optionSelect.hidden = isReusing || !hasSelect;
+    answerInput.hidden = isReusing || hasList || hasSelect;
     warning.hidden = answerInput.hidden || !JobFlowMatcher.isSensitive(fieldNameFor(field), answerInput.value);
   };
   const saveButton = createElement('button', 'btn-small btn-primary answer-save', 'Save answer');
   saveButton.addEventListener('click', () => {
-    const answer = optionSelect.options.length > 0 ? optionSelect.value : answerInput.value.trim();
+    let answer = answerInput.value.trim();
+    if (!optionSelect.hidden) answer = optionSelect.value;
+    if (!optionList.hidden) {
+      answer = Array.from(optionList.querySelectorAll('input:checked'), box => box.value).join('\n');
+    }
     saveAnswer(field, answer, reuseSelect.value);
   });
   
   const form = createElement('div', 'answer-form');
-  form.append(reuseSelect, optionSelect, answerInput, warning, saveButton);
+  form.append(reuseSelect, optionSelect, optionList, answerInput, warning, saveButton);
   form.addEventListener('input', updateForm);
   updateForm();
   return form;
+}
+
+function createOptionBox(text, isChecked) {
+  const box = document.createElement('input');
+  box.type = 'checkbox';
+  box.value = text;
+  box.checked = isChecked;
+  const label = createElement('label', 'answer-box');
+  label.append(box, text);
+  return label;
 }
 
 // Saves to whichever data is selected under "Fill using".

@@ -2,10 +2,10 @@
 
 Test 2 or 3 jobs on each portal with your own account.
 
-1. Reload JobFlow in `chrome://extensions` and check the version is 0.5.0.
+1. Reload JobFlow in `chrome://extensions` and check the version is 0.6.0.
 2. Open the application form, click JobFlow, then **Detect Fields** and **Fill Form**.
 3. If JobFlow says part of the page comes from another site and your form is there, click **Allow**. If the popup closes, open it and detect again.
-4. Check every filled answer. **Close the form without submitting it.** Some portals may save a draft.
+4. Check every filled answer, including Yes/No buttons and checkboxes. Consent and privacy boxes should be left empty. **Close the form without submitting it.** Some portals may save a draft.
 5. On forms with several steps, repeat on each step.
 
 Record one line per form. Leave out your personal details.

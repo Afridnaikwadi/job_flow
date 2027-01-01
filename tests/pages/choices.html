@@ -1,0 +1,61 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Choices</title><style>
+.styled input { position: absolute; opacity: 0; width: 24px; height: 24px; }
+</style></head><body>
+<div id="cookie-banner"><label><input type="checkbox" id="cookies"> Relocate</label></div>
+<form id="form">
+<!-- Lever: the question isn't linked to its options -->
+<ul>
+<li><div><div>Are you legally authorized to work in India?<span>✱</span></div><div><ul>
+  <li><label><input type="radio" name="cards[1][field0]" value="Yes" required><span>Yes</span></label></li>
+  <li><label><input type="radio" name="cards[1][field0]" value="No" required><span>No</span></label></li></ul></div></div></li>
+<li><div><div>Which languages do you speak?</div><div><ul>
+  <li><label><input type="checkbox" name="cards[2][field0]" value="English (ENG)"><span>English (ENG)</span></label></li>
+  <li><label><input type="checkbox" name="cards[2][field0]" value="Hindi, or Urdu"><span>Hindi, or Urdu</span></label></li>
+  <li><label><input type="checkbox" name="cards[2][field0]" value="French"><span>French</span></label></li></ul></div></div></li>
+<li><div><div>May we process your application data?</div><div><ul>
+  <li><label><input type="radio" name="cards[3][field0]" value="y"><span>Yes, I consent</span></label></li>
+  <li><label><input type="radio" name="cards[3][field0]" value="n"><span>No, I do not consent</span></label></li></ul></div></div></li>
+</ul>
+<!-- Greenhouse: fieldset with a legend -->
+<fieldset><legend>Skills*</legend>
+  <div><input type="checkbox" id="s1" name="q[]"><label for="s1">Python</label></div>
+  <div><input type="checkbox" id="s2" name="q[]"><label for="s2">Java</label></div>
+  <div><input type="checkbox" id="s3" name="q[]"><label for="s3">SQL</label></div></fieldset>
+<fieldset><legend>Please review our Candidate Privacy Policy</legend>
+  <input type="checkbox" id="policy"><label for="policy">Acknowledge/Confirm</label></fieldset>
+<!-- Ashby: Yes/No buttons, and round buttons hidden behind their labels -->
+<div><label>Are you open to relocation?</label>
+  <div role="group" id="relocate"><button type="button" aria-pressed="false">Yes</button><button type="button" aria-pressed="false">No</button><input type="checkbox" style="display:none"></div></div>
+<div class="styled"><div>Gender</div>
+  <div><input type="radio" id="g1" name="gender_field"><label for="g1">Male</label></div>
+  <div><input type="radio" id="g2" name="gender_field"><label for="g2">Female</label></div></div>
+<!-- Component libraries: buttons acting as radio buttons -->
+<div><div id="modeq">Preferred work mode</div><div role="radiogroup" aria-labelledby="modeq" id="mode">
+  <button type="button" role="radio" aria-checked="false" id="m1"></button><label for="m1">Office</label>
+  <button type="button" role="radio" aria-checked="false" id="m2"></button><label for="m2">Hybrid</label></div></div>
+<!-- Single boxes -->
+<div><label><input type="checkbox" id="remote"> I am open to remote work</label></div>
+<div><label><input type="checkbox" id="night"> I can work night shifts</label></div>
+<div><label><input type="checkbox" id="terms"> I agree to the terms and conditions</label></div>
+<div><label><input type="checkbox" id="contact"> Email</label></div>
+<!-- Already answered -->
+<div><div>Do you have a passport?</div><label><input type="radio" name="passport" value="Yes"> Yes</label><label><input type="radio" name="passport" value="No" checked> No</label></div>
+<!-- These buttons would submit the form -->
+<div><div>Ready to send?</div><div><button aria-pressed="false">Yes</button><button aria-pressed="false">No</button></div></div>
+<!-- A box that would submit the form, and real buttons inside styled wrappers -->
+<div><button role="checkbox" aria-checked="false" id="risky">I own a laptop</button></div>
+<div><div>Shift</div><div role="radiogroup">
+  <label><span role="radio" aria-checked="false"><input type="radio" name="shift"></span>Day</label>
+  <label><span role="radio" aria-checked="false"><input type="radio" name="shift"></span>Night</label></div></div>
+<div><div>How did you hear about us?</div>
+  <label><input type="radio" name="source">LinkedIn</label><label><input type="radio" name="source">Newsletter</label></div>
+</form>
+<script>
+window.submitted = false;
+document.getElementById('form').addEventListener('submit', event => { event.preventDefault(); window.submitted = true; });
+for (const [id, state] of [['relocate', 'aria-pressed'], ['mode', 'aria-checked']]) {
+  const buttons = document.querySelectorAll(`#${id} button`);
+  buttons.forEach(button => button.addEventListener('click', () =>
+    buttons.forEach(other => other.setAttribute(state, other === button))));
+}
+</script></body></html>

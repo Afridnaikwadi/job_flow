@@ -48,6 +48,13 @@ var JobFlowMatcher = (() => {
   // Sections about other people or past jobs, where the user's own answers don't belong.
   const OTHER_SECTION = /\b(references?|referees?|referrer|referral|emergency|spouse|father|mother|parent|guardian|former|previous|past)\b/;
 
+  // Agreeing to something is the user's own decision, so these are never answered.
+  // "Are you legally authorized to work in India?" is a fact, and is fine.
+  const CONSENT = /\b(consents?|i agree|you agree|agree (to|with|that)|acknowledge\w*|i certify|certify that|i attest|i declare|declaration|i confirm|confirm that|i have read|i understand|i authori[sz]e)\b/;
+  // Only in the question: "Newsletter" is a fair answer to "How did you hear about us?"
+  const CONSENT_TOPIC = /\b(privacy (policy|notice|statement)|terms (and|of)|gdpr|data (processing|protection|retention)|background (check|verification|screening)|contact me|keep me|newsletter|subscribe|opt in|cookies?)\b/;
+  const TYPES_WITH_OPTIONS = ['choice', 'checkbox', 'checkboxes', 'select', 'dropdown'];
+
   const YES_NO_QUESTION = /^(do|does|did|are|is|was|were|can|could|will|would|have|has|may|should)\b/;
 
   const PHONE = /^(phone|telephone|tel|mobile|cell|cellphone)$/;
@@ -161,6 +168,9 @@ var JobFlowMatcher = (() => {
     if (NOT_APPLICANT.test(normalize(field.section))) return null;
 
     const key = findKey(field);
+    // "Email" next to a checkbox means something else, such as how to be contacted.
+    if (field.type === 'checkbox' || field.type === 'checkboxes') return null;
+    if (field.type === 'choice' && !['location', 'city', 'country', 'yearsExperience'].includes(key)) return null;
     // Long-form questions aren't answered by a link, an email or a number.
     if (field.type === 'textarea' && !['fullName', 'location'].includes(key)) return null;
     return key;
@@ -241,7 +251,9 @@ var JobFlowMatcher = (() => {
   }
 
   function customValue(custom, field) {
-    const answer = custom.answer.trim();
+    // Multiple choices are saved one per line, which single-line boxes would run together.
+    const keepsLines = field.type === 'textarea' || field.type === 'checkboxes';
+    const answer = keepsLines ? custom.answer.trim() : custom.answer.trim().replace(/\s*\n\s*/g, ', ');
     if (field.type === 'url') return withScheme(answer);
     if (field.type !== 'number') return answer;
 
@@ -252,11 +264,20 @@ var JobFlowMatcher = (() => {
     return number && labelWords.includes(stemmed(unit.toLowerCase())[0]) ? number : answer;
   }
 
+  // True for consent, privacy and legal questions, which JobFlow leaves to the user.
+  function isConsent(field) {
+    if (!TYPES_WITH_OPTIONS.includes(field.type)) return false;
+    const question = [field.label, field.section, field.name, field.id].map(normalize);
+    return question.some(text => CONSENT.test(text) || CONSENT_TOPIC.test(text)) ||
+      (field.options || []).some(text => CONSENT.test(normalize(text)));
+  }
+
   // What to put in a field, given the user's data (My Data or a template).
   // Returns { name, value, isCustom }, or null if nothing fits.
   // place is the full location, for city and location fields.
   // value is '' when the field was recognised but there's no saved answer.
   function resolve(field, data) {
+    if (isConsent(field)) return null;
     const customFields = data?.customFields || [];
 
     const answered = findCustomField(field, customFields.filter(custom => custom.answer));
@@ -314,5 +335,5 @@ var JobFlowMatcher = (() => {
     }
   }
 
-  return { normalize, matchField, valueFor, resolve, isSameQuestion, isSensitive };
+  return { normalize, matchField, valueFor, resolve, isConsent, isSameQuestion, isSensitive };
 })();

@@ -5,7 +5,7 @@
 
   const TEXT_INPUT_TYPES = ['text', 'email', 'tel', 'number', 'url'];
 
-  let detected = new Map(); // key -> element, from the latest detectFields()
+  let detected = new Map(); // key -> element or choice group, from the latest detectFields()
 
   function isFillable(field) {
     // field.type is "text" when the attribute is missing or unknown.
@@ -13,20 +13,24 @@
     if (field.disabled || field.readOnly) return false;
     // Hidden fields are often spam traps, or a way to harvest autofill data.
     // Custom dropdowns hide their text box once something is chosen, so check around it.
-    const visiblePart = isCombobox(field) ? field.parentElement : field;
-    if (!visiblePart.checkVisibility({ opacityProperty: true, visibilityProperty: true })) return false;
-    const { width, height } = visiblePart.getBoundingClientRect();
+    return isVisible(isCombobox(field) ? field.parentElement : field);
+  }
+
+  function isVisible(element) {
+    if (!element.checkVisibility({ opacityProperty: true, visibilityProperty: true })) return false;
+    const { width, height } = element.getBoundingClientRect();
     return width > 1 && height > 1;
   }
 
   // The text a person would see. Labels can contain dropdown options, or hidden
   // messages such as "No location found".
-  function textOf(element) {
+  function textOf(element, ignored = []) {
     const parts = { visible: [], all: [] };
     const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
     while (walker.nextNode()) {
       const parent = walker.currentNode.parentElement;
       if (parent.closest('select, textarea, script, style, noscript')) continue;
+      if (ignored.some(other => other.contains(parent))) continue;
       parts.all.push(walker.currentNode.data);
       if (parent.checkVisibility({ opacityProperty: true, visibilityProperty: true })) {
         parts.visible.push(walker.currentNode.data);
@@ -48,14 +52,14 @@
   }
 
   function getLabel(field) {
-    const fromLabels = Array.from(field.labels || []).map(textOf).join(' ').trim();
+    const fromLabels = Array.from(field.labels || []).map(label => textOf(label)).join(' ').trim();
     if (fromLabels) return fromLabels;
 
     const fromAria = (field.getAttribute('aria-labelledby') || '')
       .split(/\s+/)
       .map(id => document.getElementById(id))
       .filter(Boolean)
-      .map(textOf)
+      .map(label => textOf(label))
       .join(' ')
       .trim();
     return fromAria || field.getAttribute('aria-label') || getNearbyText(field);
@@ -80,28 +84,215 @@
     return legend ? textOf(legend) : '';
   }
 
+  // ---- Radio buttons, checkboxes and Yes/No buttons ----
+  // A question with several of these is handled as one field, a "choice group":
+  // { type, label, section, options: [{ element, name }] }
+  // type: 'choice' (pick one), 'checkboxes' (pick any) or 'checkbox' (a single box)
+
+  // A styled wrapper around a real button is skipped, so the option isn't counted twice.
+  const RADIO = 'input[type=radio], [role=radio]:not(input, :has(input[type=radio]))';
+  const CHECKBOX = 'input[type=checkbox], [role=checkbox]:not(input, :has(input[type=checkbox]))';
+  const COOKIE_BANNER = '[id*="cookie" i], [class*="cookie" i], [id*="onetrust" i]';
+
+  // Styled forms often hide the real button and show only its label.
+  function isVisibleOption(element) {
+    return isVisible(element) || Array.from(element.labels || []).some(isVisible);
+  }
+
+  function canSubmit(element) {
+    return element.tagName === 'BUTTON' && Boolean(element.form) && element.type !== 'button';
+  }
+
+  function isUsableOption(element) {
+    return !element.disabled && !canSubmit(element) && element.getAttribute('aria-disabled') !== 'true' &&
+      isVisibleOption(element) && !element.closest(COOKIE_BANNER);
+  }
+
+  // Two buttons reading exactly "Yes" and "No". They must report which one is pressed,
+  // or we couldn't tell if it worked, and must not be able to submit the form.
+  function getYesNoButtons(button) {
+    const isOption = other =>
+      /^(yes|no)$/i.test(other.textContent.trim()) &&
+      other.hasAttribute('aria-pressed') &&
+      !canSubmit(other);
+    if (!isOption(button)) return [];
+    const buttons = Array.from(button.parentElement.querySelectorAll('button'));
+    const names = new Set(buttons.map(other => other.textContent.trim().toLowerCase()));
+    return buttons.length === 2 && names.size === 2 && buttons.every(isOption) ? buttons : [];
+  }
+
+  // All the options that answer the same question as `element`.
+  function getSiblingOptions(element, selector) {
+    if (element.name) {
+      const sameName = Array.from(document.querySelectorAll(selector))
+        .filter(other => other.name === element.name && other.form === element.form);
+      if (sameName.length > 1) return sameName;
+    }
+    const box = element.closest('[role=radiogroup], [role=group], fieldset');
+    const inBox = box ? Array.from(box.querySelectorAll(selector)) : [];
+    // A group that also holds other fields is a section, not one question.
+    const isOneQuestion = box && Array.from(box.querySelectorAll('input:not([type=hidden]), textarea, select'))
+      .every(other => inBox.includes(other) || !isVisibleOption(other));
+    return isOneQuestion ? inBox : [element];
+  }
+
+  function getOptionName(element) {
+    const fromLabels = Array.from(element.labels || []).map(label => textOf(label)).join(' ').trim();
+    const labelledBy = document.getElementById(element.getAttribute('aria-labelledby') || '');
+    return fromLabels || element.getAttribute('aria-label') || (labelledBy && textOf(labelledBy)) ||
+      textOf(element) || (element.value === 'on' ? '' : element.value) || '';
+  }
+
+  function createChoiceGroup(element) {
+    let type;
+    let elements;
+    if (element.matches(RADIO)) {
+      type = 'choice';
+      elements = getSiblingOptions(element, RADIO);
+    } else if (element.matches(CHECKBOX)) {
+      elements = getSiblingOptions(element, CHECKBOX);
+      type = elements.length > 1 ? 'checkboxes' : 'checkbox';
+    } else {
+      type = 'choice';
+      elements = getYesNoButtons(element);
+    }
+    elements = elements.filter(isUsableOption);
+    if (!elements.includes(element)) return null;
+
+    const options = elements.map(option => ({ element: option, name: getOptionName(option) }));
+    const question = getQuestion(elements);
+    return {
+      type,
+      options,
+      // A single box is a statement of its own, e.g. "I am open to remote work".
+      label: type === 'checkbox' ? `${question.text} ${options[0].name}`.trim() : question.text,
+      section: question.section
+    };
+  }
+
+  // The question is the closest text around the options that isn't an option itself.
+  function getQuestion(elements) {
+    const optionTexts = elements.flatMap(element => [element, ...(element.labels || [])]);
+    const sectionAbove = element => {
+      const fieldset = element?.closest('fieldset');
+      const legend = fieldset?.querySelector('legend');
+      return legend ? textOf(legend) : '';
+    };
+
+    let box = elements[0].parentElement;
+    for (let level = 0; box && level < 8 && !box.matches('form, body'); level++, box = box.parentElement) {
+      if (!elements.every(element => box.contains(element))) continue;
+      const others = Array.from(box.querySelectorAll('input:not([type=hidden]), textarea, select, [role=radio], [role=checkbox]'));
+      if (others.some(other => !elements.includes(other) && isVisibleOption(other))) break;
+
+      const labelledBy = (box.getAttribute('aria-labelledby') || '').split(/\s+/)
+        .map(id => document.getElementById(id)).filter(Boolean).map(label => textOf(label)).join(' ');
+      const text = labelledBy || box.getAttribute('aria-label') || textOf(box, optionTexts);
+      if (text) {
+        const fieldset = box.closest('fieldset');
+        const usedLegend = fieldset && box.contains(fieldset);
+        return { text, section: sectionAbove(usedLegend ? fieldset.parentElement : box) };
+      }
+    }
+    return { text: '', section: sectionAbove(elements[0]) };
+  }
+
+  function isOn(element) {
+    return element.checked === true || element.getAttribute('aria-checked') === 'true' ||
+      element.getAttribute('aria-pressed') === 'true';
+  }
+
+  function getGroupAnswer({ type, options }) {
+    const chosen = options.filter(option => isOn(option.element));
+    if (type === 'checkbox') return chosen.length > 0 ? 'Yes' : '';
+    return chosen.map(option => option.name).join('\n');
+  }
+
+  async function turnOn({ element }) {
+    element.click();
+    return waitFor(() => isOn(element), 500);
+  }
+
+  async function fillChoiceGroup(group, value, place) {
+    const { type, options } = group;
+    if (!options.every(option => option.element.isConnected)) return 'missing';
+    if (getGroupAnswer(group)) return 'already-answered';
+
+    if (type === 'checkbox') {
+      if (/^no$/i.test(value)) return 'left-unticked';
+      if (!/^yes$/i.test(value)) return 'no-matching-option';
+      return (await turnOn(options[0])) ? 'filled' : 'rejected';
+    }
+
+    const findOption = text => options[findOptionIndex(options.map(option => [option.name]), text, place)];
+    let wanted = [findOption(value)];
+    if (type === 'checkboxes' && !wanted[0]) {
+      // Several answers: one per line, or separated by commas.
+      wanted = value.split(value.includes('\n') ? '\n' : ',').map(findOption);
+    }
+    wanted = [...new Set(wanted.filter(Boolean))];
+    if (wanted.length === 0) return 'no-matching-option';
+
+    for (const option of wanted) {
+      if (!(await turnOn(option))) return 'rejected';
+    }
+    return 'filled';
+  }
+
+  function describeField(field) {
+    return {
+      id: field.id,
+      name: field.name,
+      type: getType(field),
+      label: getLabel(field),
+      placeholder: field.placeholder || '',
+      autocomplete: field.getAttribute('autocomplete') || '',
+      section: getSection(field),
+      answer: currentAnswer(field), // lets the user save what they already typed
+      options: field.tagName === 'SELECT' ? getSelectOptions(field) : []
+    };
+  }
+
+  function describeChoiceGroup(group) {
+    const { type, label, section, options } = group;
+    const { id, name = '' } = options[0].element;
+    return {
+      id,
+      name,
+      type,
+      label,
+      placeholder: '',
+      autocomplete: '',
+      section,
+      answer: getGroupAnswer(group),
+      options: type === 'checkbox' ? ['Yes', 'No'] : options.map(option => option.name).filter(Boolean)
+    };
+  }
+
   function detectFields() {
     detected = new Map();
     if (window.innerWidth < 50 || window.innerHeight < 50) return []; // invisible tracking frames
 
-    return Array.from(document.querySelectorAll('input, textarea, select'))
-      .filter(isFillable)
-      .map((field, index) => {
-        const key = `field_${index}`;
-        detected.set(key, field);
-        return {
-          key,
-          id: field.id,
-          name: field.name,
-          type: getType(field),
-          label: getLabel(field),
-          placeholder: field.placeholder || '',
-          autocomplete: field.getAttribute('autocomplete') || '',
-          section: getSection(field),
-          answer: currentAnswer(field), // lets the user save what they already typed
-          options: field.tagName === 'SELECT' ? getSelectOptions(field) : []
-        };
-      });
+    const fields = [];
+    const add = (target, description) => {
+      const key = `field_${fields.length}`;
+      detected.set(key, target);
+      fields.push({ key, ...description });
+    };
+
+    const grouped = new Set(); // options that already belong to a listed question
+    for (const element of document.querySelectorAll(`input, textarea, select, button, ${RADIO}, ${CHECKBOX}`)) {
+      if (grouped.has(element)) continue;
+      if (element.tagName === 'BUTTON' || element.matches(`${RADIO}, ${CHECKBOX}`)) {
+        const group = createChoiceGroup(element);
+        if (!group) continue;
+        group.options.forEach(option => grouped.add(option.element));
+        add(group, describeChoiceGroup(group));
+      } else if (element.matches('input, textarea, select') && isFillable(element)) {
+        add(element, describeField(element));
+      }
+    }
+    return fields;
   }
 
   function hasAnswer(field) {
@@ -246,7 +437,7 @@
   // Empty if the list only appears after typing.
   async function getOptions(key) {
     const field = detected.get(key);
-    if (!field?.isConnected) return [];
+    if (!field?.isConnected) return []; // also true for choice groups, whose options are already known
     if (!isCombobox(field)) return getSelectOptions(field);
     await openMenu(field);
     const names = getMenuOptions(field).map(option => getOptionNames(option)[1]);
@@ -256,6 +447,7 @@
 
   // Returns 'filled', or the reason the field was left alone.
   async function fillField(field, value, place) {
+    if (field?.options && !field.tagName) return fillChoiceGroup(field, value, place);
     if (!field?.isConnected) return 'missing';
     if (hasAnswer(field)) return 'already-answered';
     if (isCombobox(field)) return chooseFromCombobox(field, value, place);

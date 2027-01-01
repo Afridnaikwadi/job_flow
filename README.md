@@ -87,12 +87,12 @@ Use **Edit** to change a template later. Changes to My Data don't change existin
 6. Click **Fill Form**. The list then shows what was filled, and why anything was left alone
 7. Check the answers and submit the form yourself
 
-**New question?** Click **+ Add** beside it in the detected list, type your answer and click **Save answer**. For a dropdown, pick from the form's own choices. If you already answered it on the page, JobFlow picks up what you typed. Choose **Same as** if you have already saved the answer under another name, and JobFlow remembers the new name.
+**New question?** Click **+ Add** beside it in the detected list, type your answer and click **Save answer**. If the question has choices, pick from the form's own. If you already answered it on the page, JobFlow picks up what you typed. Choose **Same as** if you have already saved the answer under another name, and JobFlow remembers the new name.
 
 ## How It Works
 
 ### Field Detection
-1. Looks for text, email, phone, number and URL inputs, text areas and dropdowns, including inside embedded frames
+1. Looks for text, email, phone, number and URL inputs, text areas, dropdowns, radio buttons, checkboxes and Yes/No buttons, including inside embedded frames
 2. Skips hidden, disabled and read-only fields
 3. Reads each field's label (or the question shown beside it), name, placeholder, type, autocomplete hint and section heading
 
@@ -106,6 +106,10 @@ Matching uses keywords, and leaves a field empty when its meaning is unclear:
 **Your own fields** are checked first. A field is filled when its label contains all the words of one of your names and nothing else that changes the question. "Notice period" fills "What is your notice period (in days)?" but not "Is your notice period negotiable?".
 
 Unless you add your own field for it, JobFlow doesn't fill fields about a company, school, reference or emergency contact. It never overwrites an existing answer, and only picks a dropdown option that matches your answer exactly. The one exception is places: "Pune, India" can match "Pune, Maharashtra, India" if there is only one such option.
+
+**Checkboxes, radio buttons and Yes/No buttons** are filled only from your own fields, apart from location and experience questions. To choose several options, write one per line or separate them with commas. A single checkbox is ticked only if your saved answer is "Yes", and JobFlow never unticks anything.
+
+**Consent, privacy and legal questions** are always left for you, even if you saved an answer. JobFlow recognises them by their wording, so check these boxes before you submit.
 
 **Phase 2 Improvement**: Will use Claude AI API for context-aware matching
 
