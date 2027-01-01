@@ -2,8 +2,8 @@
 
 ## Before you start
 - [ ] Finish the login portal tests in `portal-checklist.md`
-- [ ] Add your name and a public contact email at the end of `privacy-policy.html`
-- [ ] Put `privacy-policy.html` online at a public address, for example with GitHub Pages, or paste its text into a public Google Sites page
+- [x] Add your name and a public contact email at the end of `privacy-policy.html`
+- [ ] Make the GitHub repository public, then turn on GitHub Pages (Settings > Pages > Deploy from a branch > `main`, `/ (root)`). The page will be at https://afridnaikwadi.github.io/job_flow/store/privacy-policy.html
 - [ ] Open that address in an Incognito window to check that anyone can see it
 
 ## Create the developer account

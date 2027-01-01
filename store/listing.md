@@ -66,4 +66,4 @@ Copy each part into the matching box in the Developer Dashboard.
 
 Then tick the certification statements after reading them. All three match how JobFlow works: data is not sold, is used only for filling forms, and is not used for credit decisions.
 
-**Privacy policy URL:** the public address of `privacy-policy.html`
+**Privacy policy URL:** https://afridnaikwadi.github.io/job_flow/store/privacy-policy.html
